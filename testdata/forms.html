@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forms</title>
+</head>
+<body>
+<div id="out" role="status"></div>
+
+<!-- A controlled input: the "state" owns the value and the input mirrors it,
+     like React's <input value={state} onChange=...>. -->
+<label for="ctl">Controlled</label>
+<input id="ctl">
+<p>Mirror: <span id="mirror"></span></p>
+
+<form id="noteform">
+  <label>Note <input id="note" name="note"></label>
+  <label>Other <input id="other"></label>
+  <button type="submit">Submit</button>
+</form>
+
+<label>Replace me <input id="replace" value="hello world"></label>
+
+<label><input type="checkbox" id="agree"> I agree</label>
+<div role="switch" id="dark" aria-checked="false" tabindex="0">Dark mode</div>
+<label><input type="radio" name="pay" value="cash"> Cash</label>
+<label><input type="radio" name="pay" value="card"> Card</label>
+
+<label>Unit
+  <select id="unit">
+    <option value="pcs">Pieces</option>
+    <option value="box">Box</option>
+    <option value="strip">Strip</option>
+  </select>
+</label>
+
+<label>Expiry <input type="date" id="expiry"></label>
+<label>Comment <textarea id="comment"></textarea></label>
+<div contenteditable="true" aria-label="Editor" id="editor">old text</div>
+<label>Read only <input id="ro" readonly value="fixed"></label>
+<label>Price <input id="price" type="number"></label>
+
+<script>
+  const out = (s) => { document.getElementById('out').textContent = s; };
+
+  let state = '';
+  const ctl = document.getElementById('ctl');
+  const mirror = document.getElementById('mirror');
+  ctl.addEventListener('input', (e) => {
+    state = e.target.value;
+    requestAnimationFrame(() => { ctl.value = state; mirror.textContent = state; });
+  });
+
+  document.getElementById('noteform').addEventListener('submit', (e) => {
+    e.preventDefault();
+    out('submitted: ' + document.getElementById('note').value);
+  });
+
+  window.keys = [];
+  document.addEventListener('keydown', (e) => {
+    keys.push(e.key);
+    if (e.key === 'F8') { e.preventDefault(); out('F8 pressed'); }
+  });
+
+  const dark = document.getElementById('dark');
+  dark.addEventListener('click', () => {
+    dark.setAttribute('aria-checked', dark.getAttribute('aria-checked') === 'true' ? 'false' : 'true');
+  });
+
+  document.getElementById('unit').addEventListener('change', (e) => out('unit: ' + e.target.value));
+  document.getElementById('expiry').addEventListener('change', (e) => out('expiry: ' + e.target.value));
+</script>
+</body>
+</html>

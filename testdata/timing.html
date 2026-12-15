@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timing</title>
+<style>
+  body { font-family: sans-serif; margin: 0; padding: 10px; }
+  #overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, .3); z-index: 10; }
+  #moving { position: relative; left: 0; transition: left 600ms ease-in-out; }
+  #moving.go { left: 400px; }
+  #spinner { width: 60px; height: 30px; animation: spin 1s linear infinite; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div id="out" role="status"></div>
+<div id="area"></div>
+<script>
+  window.clicks = {};
+  function count(name) { clicks[name] = (clicks[name] || 0) + 1; document.getElementById('out').textContent = name + ' ' + clicks[name]; }
+  const area = document.getElementById('area');
+
+  function startDelayed() {
+    setTimeout(() => {
+      const b = document.createElement('button');
+      b.textContent = 'Delayed';
+      b.onclick = () => count('delayed');
+      area.append(b);
+    }, 500);
+  }
+
+  function startOverlay(ms = 700) {
+    area.innerHTML = '<button id="under">Under</button>';
+    document.getElementById('under').onclick = () => count('under');
+    const o = document.createElement('div');
+    o.id = 'overlay';
+    o.className = 'overlay';
+    o.onclick = () => count('overlay');
+    document.body.append(o);
+    window.overlayGone = 0;
+    setTimeout(() => { o.remove(); window.overlayGone = performance.now(); }, ms);
+  }
+
+  function startMoving() {
+    area.innerHTML = '<button id="moving">Moving</button>';
+    const b = document.getElementById('moving');
+    b.onclick = (e) => {
+      const r = b.getBoundingClientRect();
+      window.movingHit = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      window.movingEnded = window.transitionEnded === true;
+      count('moving');
+    };
+    b.addEventListener('transitionend', () => { window.transitionEnded = true; });
+    requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('go')));
+  }
+
+  function startDisabled(ms = 500) {
+    area.innerHTML = '<button id="later" disabled>Later</button>';
+    const b = document.getElementById('later');
+    b.onclick = () => count('later');
+    setTimeout(() => { b.disabled = false; }, ms);
+  }
+
+  // React-like: every 50 ms the button is rendered again. React keeps the
+  // DOM node and replaces its content and attributes; a remount (a new key)
+  // throws the node away and creates a new one.
+  function startRerender(remount = false) {
+    window.tickClicks = 0;
+    window.tickDowns = 0;
+    let n = 0;
+    const make = () => {
+      area.innerHTML = '<div class="wrap"><button class="tick">Tick</button></div>';
+      const b = area.querySelector('.tick');
+      b.onclick = () => { window.tickClicks++; count('tick'); };
+      b.onmousedown = () => { window.tickDowns++; };
+      return b;
+    };
+    let b = make();
+    const render = () => {
+      n++;
+      if (remount) { b = make(); return; }
+      b.textContent = 'Tick';
+      b.className = 'tick r' + (n % 2);
+      b.dataset.render = String(n);
+    };
+    window.rerender = setInterval(render, 50);
+  }
+
+  function startSpinner() {
+    area.innerHTML = '<button id="spinner">Spin</button>';
+  }
+</script>
+</body>
+</html>
